@@ -84,16 +84,21 @@ export function MonthPropertyPurgeAction({
 
   return (
     <div className="mt-4 rounded-xl border border-rose-500/25 bg-rose-950/20 px-4 py-3">
-      <p className="text-sm font-medium text-rose-100">
-        Svuota {propertyName} · {monthLabel}
+      <p className="text-xs text-rc-muted">
+        Per togliere <strong className="text-rc-ink">una sola spesa</strong>{" "}
+        (affitto, pulizie, ecc.) usa <strong className="text-rc-ink">Elimina</strong>{" "}
+        sulla riga in tabella: le prenotazioni restano.
+      </p>
+      <p className="mt-3 text-sm font-medium text-rose-100">
+        Svuota tutto il periodo · {propertyName} · {monthLabel}
       </p>
       <p className="mt-1 text-sm text-rc-muted">
-        Rimuove{" "}
+        Operazione distruttiva: elimina{" "}
         <strong className="text-rc-ink">{preview.bookings}</strong> prenotazioni
         ({formatCurrency(preview.bookingTotal)}) e{" "}
-        <strong className="text-rc-ink">{preview.expenses}</strong> spese (
-        {formatCurrency(preview.expenseTotal)}), incluse IVA/commissioni/pulizie
-        collegate alle prenotazioni.
+        <strong className="text-rc-ink">{preview.expenses}</strong> spese del
+        mese ({formatCurrency(preview.expenseTotal)}), incluse quelle collegate
+        agli incassi. Non usare per singole voci automatiche.
       </p>
       {confirming ? (
         <p className="mt-2 text-sm text-amber-200">
