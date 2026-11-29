@@ -1,8 +1,8 @@
 import {
   DEFAULT_AUTOMATION_SETTINGS,
-  ensureElapsedRentKrossAutomation,
   pruneStaleRentKrossAutomation,
 } from "./automation";
+import { scrubPhantomRentKrossAutomation } from "./rent-kross-scrub";
 import {
   isExcelBaselineBooking,
   isExcelBaselineExpense,
@@ -257,13 +257,15 @@ export function normalizeDashboardData(
       : [],
   };
 
-  return ensureElapsedRentKrossAutomation(
-    pruneStaleRentKrossAutomation(
-      deduplicateOverlappingExpenses(
-        syncMissingBookingVat(
-          syncMissingBookingCleaning(syncMissingBookingCommissions(normalized)),
-        ),
-      ),
+  const deduped = deduplicateOverlappingExpenses(
+    syncMissingBookingVat(
+      syncMissingBookingCleaning(syncMissingBookingCommissions(normalized)),
     ),
   );
+
+  const scrubbed = scrubPhantomRentKrossAutomation(
+    pruneStaleRentKrossAutomation(deduped),
+  );
+
+  return scrubbed.data;
 }

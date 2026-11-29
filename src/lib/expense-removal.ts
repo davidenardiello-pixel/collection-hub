@@ -112,7 +112,8 @@ export function removeExpenseFromDashboard(
   let rentKrossAutomationSuppressed = data.rentKrossAutomationSuppressed ?? [];
   let bookingLinkedExpenseSuppressed = data.bookingLinkedExpenseSuppressed ?? [];
 
-  const rentKrossAutomationId = resolveRentKrossAutomationId(expense);
+  const rentKrossAutomationId =
+    isAutomatedExpense(expense) && resolveRentKrossAutomationId(expense);
   if (rentKrossAutomationId) {
     rentKrossAutomationSuppressed = appendUnique(
       rentKrossAutomationSuppressed,
@@ -155,7 +156,7 @@ export function expenseDeleteConfirmMessage(expense: Expense): string | null {
   }
 
   if (isLinkedCleaningExpense(expense)) {
-    return "Eliminare questa pulizia automatica? La prenotazione resta invariata. La voce non verrà rigenerata.";
+    return "Eliminare solo questa spesa di pulizia? Nessuna prenotazione viene cancellata. La voce non si rigenera.";
   }
 
   if (isLinkedCommissionExpense(expense) || isLinkedVatExpense(expense)) {

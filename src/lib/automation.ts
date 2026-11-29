@@ -120,17 +120,21 @@ export function buildAutomatedExpenses(
   bookings: Booking[],
   properties: Property[],
   automation: AutomationSettings,
-  throughMonth = getElapsedFiscalMonth(),
+  targetMonth = getElapsedFiscalMonth(),
   expenses: Expense[] = [],
   suppressedAutomationIds: string[] = [],
 ): Omit<Expense, "id">[] {
   const results: Omit<Expense, "id">[] = [];
 
+  if (targetMonth <= 0) {
+    return results;
+  }
+
   for (const property of properties) {
     const krossMonthly = property.krossBookingMonthly ?? 0;
 
     for (const period of getFiscalMonths()) {
-      if (period.month > throughMonth) {
+      if (period.month !== targetMonth) {
         continue;
       }
       const expenseDate = monthEndDate(period.year, period.month);
@@ -138,7 +142,6 @@ export function buildAutomatedExpenses(
 
       if (
         automation.autoRent &&
-        throughMonth > 0 &&
         property.monthlyRent > 0 &&
         !hasManualCategoryInMonth(expenses, property.id, "affitto", period)
       ) {
@@ -168,7 +171,6 @@ export function buildAutomatedExpenses(
 
       if (
         automation.autoKrossBooking &&
-        throughMonth > 0 &&
         krossMonthly > 0 &&
         !hasManualCategoryInMonth(
           expenses,
@@ -205,66 +207,6 @@ export function buildAutomatedExpenses(
   }
 
   return results;
-}
-
-/** Aggiunge affitto/Kross mancanti per i mesi già trascorsi (es. dopo cambio mese). */
-export function ensureElapsedRentKrossAutomation(
-  data: DashboardData,
-  referenceDate = new Date(),
-): DashboardData {
-  const automation = data.automation ?? DEFAULT_AUTOMATION_SETTINGS;
-
-  if (!automation.autoRent && !automation.autoKrossBooking) {
-    return data;
-  }
-
-  const throughMonth = getElapsedFiscalMonth(referenceDate);
-  if (throughMonth <= 0) {
-    return data;
-  }
-
-  const generated = buildAutomatedExpenses(
-    data.bookings,
-    data.properties,
-    automation,
-    throughMonth,
-    data.expenses,
-    data.rentKrossAutomationSuppressed,
-  );
-
-  const existingAutoIds = new Set(
-    data.expenses
-      .filter(
-        (expense) =>
-          isAutomatedExpense(expense) &&
-          isRentOrKrossAutomationId(expense.automationId),
-      )
-      .map((expense) => expense.automationId)
-      .filter(Boolean),
-  );
-
-  const suppressedSet = new Set(data.rentKrossAutomationSuppressed ?? []);
-  const missing = generated.filter(
-    (expense) =>
-      expense.automationId &&
-      !existingAutoIds.has(expense.automationId) &&
-      !suppressedSet.has(expense.automationId),
-  );
-
-  if (missing.length === 0) {
-    return data;
-  }
-
-  return {
-    ...data,
-    expenses: [
-      ...data.expenses,
-      ...missing.map((expense) => ({
-        ...expense,
-        id: crypto.randomUUID(),
-      })),
-    ],
-  };
 }
 
 export function getAutomationPreview(data: DashboardData): AutomationPreview {
@@ -340,14 +282,28 @@ export function syncAutomatedExpenses(data: DashboardData): {
   preview: AutomationPreview;
 } {
   const automation = data.automation ?? DEFAULT_AUTOMATION_SETTINGS;
-  const manualExpenses = data.expenses.filter(
-    (expense) => !isAutomatedExpense(expense),
+  const currentMonth = getElapsedFiscalMonth();
+
+  const rentKrossFromOtherMonths = data.expenses.filter((expense) => {
+    if (!isAutomatedExpense(expense) || !isRentOrKrossAutomationId(expense.automationId)) {
+      return false;
+    }
+
+    const month = automationMonth(expense.automationId ?? "");
+    return month !== null && month !== currentMonth;
+  });
+
+  const withoutRentKrossAuto = data.expenses.filter(
+    (expense) =>
+      !isAutomatedExpense(expense) ||
+      !isRentOrKrossAutomationId(expense.automationId),
   );
+
   const generated = buildAutomatedExpenses(
     data.bookings,
     data.properties,
     automation,
-    getElapsedFiscalMonth(),
+    currentMonth,
     data.expenses,
     data.rentKrossAutomationSuppressed,
   ).map((expense) => {
@@ -363,7 +319,7 @@ export function syncAutomatedExpenses(data: DashboardData): {
 
   const synced = syncMissingBookingCleaning({
     ...data,
-    expenses: [...manualExpenses, ...generated],
+    expenses: [...withoutRentKrossAuto, ...rentKrossFromOtherMonths, ...generated],
   });
 
   return {

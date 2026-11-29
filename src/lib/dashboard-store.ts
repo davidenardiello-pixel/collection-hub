@@ -71,9 +71,20 @@ export async function loadDashboardFromStore(): Promise<{
     return saved;
   }
 
+  const expenseCountBefore = Array.isArray(payload.expenses)
+    ? payload.expenses.length
+    : 0;
   const normalized = normalizeDashboardData(payload);
+  const expenseCountAfter = normalized.expenses.length;
+  const suppressionGrew =
+    (normalized.rentKrossAutomationSuppressed?.length ?? 0) >
+    (payload.rentKrossAutomationSuppressed?.length ?? 0);
 
-  if (bookingsNeedAirbnbResync(payload)) {
+  if (
+    bookingsNeedAirbnbResync(payload) ||
+    expenseCountAfter < expenseCountBefore ||
+    suppressionGrew
+  ) {
     return saveDashboardToStore(normalized);
   }
 

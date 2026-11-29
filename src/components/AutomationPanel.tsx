@@ -85,7 +85,7 @@ export function AutomationPanel({
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <AutomationToggle
           label="Affitto mensile"
-          description="Una voce per ogni mese trascorso nell'anno (resta lo storico)."
+          description="Solo mese corrente con Genera/aggiorna; eliminabile in Spese."
           checked={automation.autoRent}
           onChange={(checked) =>
             onUpdateAutomation({ ...automation, autoRent: checked })
@@ -93,7 +93,7 @@ export function AutomationPanel({
         />
         <AutomationToggle
           label="KrossBooking"
-          description="Una voce per ogni mese trascorso nell'anno (resta lo storico)."
+          description="Solo mese corrente con Genera/aggiorna; eliminabile in Spese."
           checked={automation.autoKrossBooking}
           onChange={(checked) =>
             onUpdateAutomation({ ...automation, autoKrossBooking: checked })
@@ -262,12 +262,10 @@ export function AutomationPanel({
       </div>
 
       <p className="mt-3 text-xs text-rc-muted">
-        Affitto e KrossBooking si generano per ogni mese già trascorso
-        nell&apos;anno fiscale (ottobre resta visibile anche a novembre); i mesi
-        futuri non vengono anticipati. Se elimini una voce Auto in Spese, non
-        viene rigenerata (senza toccare gli incassi). Se in un mese hai già una
-        spesa manuale Affitto/Kross, l&apos;automatica non viene duplicata. Le
-        pulizie
+        Affitto e Kross si generano solo per il mese corrente con «Genera /
+        aggiorna» (non riempie mesi passati senza attività). I
+        mesi già salvati restano nello storico. Se elimini una voce in Spese, non
+        viene rigenerata: gli incassi restano. Le pulizie
         automatiche seguono i check-in. A ogni sincronizzazione le voci Auto
         vengono ricalcolate; le spese manuali restano invariate. FY
         {FISCAL_YEAR}.
