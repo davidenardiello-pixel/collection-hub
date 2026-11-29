@@ -310,7 +310,6 @@ export function ExpensesView({
                                 </p>
                               ) : null}
                             </td>
-                            </td>
                           </DataRow>
                         );
                       })}
