@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { isCloudModeConfigured } from "@/lib/env";
 import { isAuthenticatedRequest, SESSION_COOKIE } from "@/lib/session";
 
-const PUBLIC_PATHS = ["/login", "/api/config"];
+const PUBLIC_PATHS = ["/login", "/api/config", "/api/health/database"];
 
 export async function middleware(request: NextRequest) {
   if (!isCloudModeConfigured()) {
